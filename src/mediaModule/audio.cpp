@@ -88,13 +88,13 @@ double Audio::getAudioDurationSeconds(const std::string& filename)
     return duration;
 }
 
-double Audio::getMusicPositionSeconds() const
+/*double Audio::getMusicPositionSeconds() const
 {
 	if (!music_loaded || track == nullptr)
 		return -1.0;
 
 	return Mix_GetMusicPosition(track);
-}
+}*/
 
 void Audio::musicLoad(const std::string& filename, bool _loop)
 {
