@@ -150,6 +150,7 @@ void CheckConfig::checkRenderingSettings()
 	tmpSettings[SCK_MAX_SHADOW_CAST]="8";
 	tmpSettings[SCK_EXPERIMENTAL_SHADOWS]="true";
 	tmpSettings[SCK_MAX_VRAM]="0";
+	tmpSettings[SCK_SUBDIVISION_CONSTELLATIONS]="5";
 
 	sectionSettings.push_back(SCS_RENDERING);
 	insertKeyFromTmpSettings(SCS_RENDERING);

@@ -1000,3 +1000,10 @@ void ConstellationMgr::setBoundaryColor(const Vec3f& c)
 	boundaryColor = c;
 	*uColor = c;
 }
+
+void ConstellationMgr::setArtSubdivision(int subdivision) {
+    artSubdivision = std::max(2, subdivision);
+
+    for (Constellation* constellation : asterisms)
+    	constellation->setArtSubdivision(artSubdivision);
+}

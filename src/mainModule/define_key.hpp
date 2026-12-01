@@ -288,6 +288,7 @@
 #define SCK_FLAG_ASTRONOMICAL               "flag_astronomical"
 #define SCK_LOW_RES                         "low_resolution"
 #define SCK_LOW_RES_MAX                     "low_resolution_max"
+#define SCK_SUBDIVISION_CONSTELLATIONS      "subdivision_constellations"
 #define SCK_PRESET_SKY_TIME                 "preset_sky_time"
 #define SCK_AUTO_MOVE_DURATION              "auto_move_duration"
 #define SCK_DAY_KEY_MODE                    "day_key_mode"

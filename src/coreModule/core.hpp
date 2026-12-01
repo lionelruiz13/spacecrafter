@@ -670,6 +670,7 @@ private:
 	int language = 0;
 	double dsoZoomScale = 4.0;
 	double bodyZoomScale = 4.0;
+	int subdivisionConstellations;
 
 	InitialValue initialvalue;			// variable used to remember various string indicators in use
 };

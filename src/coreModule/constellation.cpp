@@ -168,98 +168,97 @@ void Constellation::drawArt(const Projector* prj, const Navigator* nav, std::vec
 	float intensity = art_fader.getInterstate();
 
 	if (art_tex && intensity) {
-		{
-		struct ArtPatch {
-				int topLeft;
-				int topRight;
-				int bottomLeft;
-				int bottomRight;
-				float u0;
-				float v0;
-				float u1;
-				float v1;
-			};
+		Vec3d grid[3][3] = {
+			{art_vertex[0], art_vertex[1], art_vertex[4]},
+			{art_vertex[3], art_vertex[2], art_vertex[5]},
+			{art_vertex[8], art_vertex[7], art_vertex[6]}
+		};
 
-			const ArtPatch patches[] = {
-				{0, 1, 3, 2, 0.0f, 0.0f, 0.5f, 0.5f},
-				{1, 4, 2, 5, 0.5f, 0.0f, 1.0f, 0.5f},
-				{3, 2, 8, 7, 0.0f, 0.5f, 0.5f, 1.0f},
-				{2, 5, 7, 6, 0.5f, 0.5f, 1.0f, 1.0f}
-			};
-			constexpr int subdivisions = 2;
+		const int GRID_SIZE = std::max(2, artSubdivision);
+		Vec3d skyGrid[GRID_SIZE][GRID_SIZE];
+		Vec3d screenGrid[GRID_SIZE][GRID_SIZE];
+		bool visibleGrid[GRID_SIZE][GRID_SIZE] = {};
 
-			auto interpolate = [](const Vec3d& topLeft, const Vec3d& topRight,
-				                    const Vec3d& bottomLeft, const Vec3d& bottomRight,
-			                    float u, float v) {
-				return topLeft * ((1.0f - u) * (1.0f - v))
-				     + topRight * (u * (1.0f - v))
-				     + bottomLeft * ((1.0f - u) * v)
-				     + bottomRight * (u * v);
-			};
+		auto interpolate = [](const Vec3d& a, const Vec3d& b, float t) {
+			return a * (1.0 - t) + b * t;
+		};
 
-			for (const ArtPatch& patch : patches) {
-				for (int y = 0; y < subdivisions; ++y) {
-					for (int x = 0; x < subdivisions; ++x) {
-						const float u0 = static_cast<float>(x) / subdivisions;
-						const float u1 = static_cast<float>(x + 1) / subdivisions;
-						const float v0 = static_cast<float>(y) / subdivisions;
-						const float v1 = static_cast<float>(y + 1) / subdivisions;
+		auto interpolateGrid = [&](float u, float v) {
+			float gx = u * 2.0f;
+			int x0 = static_cast<int>(gx);
+			float tx = gx - x0;
+			if (x0 >= 2) {
+				x0 = 1;
+				tx = 1.0f;
+			}
 
-						const Vec3d skyTopLeft = interpolate(art_vertex[patch.topLeft], art_vertex[patch.topRight], art_vertex[patch.bottomLeft], art_vertex[patch.bottomRight], u0, v0);
-						const Vec3d skyTopRight = interpolate(art_vertex[patch.topLeft], art_vertex[patch.topRight], art_vertex[patch.bottomLeft], art_vertex[patch.bottomRight], u1, v0);
-						const Vec3d skyBottomLeft = interpolate(art_vertex[patch.topLeft], art_vertex[patch.topRight], art_vertex[patch.bottomLeft], art_vertex[patch.bottomRight], u0, v1);
-						const Vec3d skyBottomRight = interpolate(art_vertex[patch.topLeft], art_vertex[patch.topRight], art_vertex[patch.bottomLeft], art_vertex[patch.bottomRight], u1, v1);
+			float gy = v * 2.0f;
+			int y0 = static_cast<int>(gy);
+			float ty = gy - y0;
+			if (y0 >= 2) {
+				y0 = 1;
+				ty = 1.0f;
+			}
 
+			Vec3d top = interpolate(grid[y0][x0], grid[y0][x0 + 1], tx);
+			Vec3d bottom = interpolate(grid[y0 + 1][x0], grid[y0 + 1][x0 + 1], tx);
+			return interpolate(top, bottom, ty);
+		};
 
-						Vec3d screenTopLeft, screenTopRight;
-						Vec3d screenBottomLeft, screenBottomRight;
-						prj->projectJ2000(skyTopLeft, screenTopLeft);
-						prj->projectJ2000(skyTopRight, screenTopRight);
-						prj->projectJ2000(skyBottomLeft, screenBottomLeft);
-						prj->projectJ2000(skyBottomRight, screenBottomRight);
-						const Vec3d skyCenter = interpolate(art_vertex[patch.topLeft], art_vertex[patch.topRight], art_vertex[patch.bottomLeft], art_vertex[patch.bottomRight], (u0 + u1) * 0.5f, (v0 + v1) * 0.5f);
-						Vec3d screenCenter;
-						const bool centerVisible = prj->projectJ2000Check(skyCenter, screenCenter)
-							|| nav->getPrecEquVision().dot(skyCenter) > 0.9;
-						const double minX = std::min({screenTopLeft[0], screenTopRight[0], screenBottomLeft[0], screenBottomRight[0], screenCenter[0]});
-						const double maxX = std::max({screenTopLeft[0], screenTopRight[0], screenBottomLeft[0], screenBottomRight[0], screenCenter[0]});
-						const double minY = std::min({screenTopLeft[1], screenTopRight[1], screenBottomLeft[1], screenBottomRight[1], screenCenter[1]});
-						const double maxY = std::max({screenTopLeft[1], screenTopRight[1], screenBottomLeft[1], screenBottomRight[1], screenCenter[1]});
-						const Vec4i& viewport = prj->getViewport();
-						const bool overlapsViewport = maxX >= viewport[0]
-							&& minX <= viewport[0] + viewport[2]
-							&& maxY >= viewport[1]
-							&& minY <= viewport[1] + viewport[3];
-						const bool allInFront = screenTopLeft[2] < 1.0 && screenTopRight[2] < 1.0
-							&& screenBottomLeft[2] < 1.0 && screenBottomRight[2] < 1.0
-							&& screenCenter[2] < 1.0;
-						if ((!overlapsViewport && !centerVisible) || !allInFront)
-							continue;
+		bool onScreen = false;
+		for (int y = 0; y < GRID_SIZE; ++y) {
+			for (int x = 0; x < GRID_SIZE; ++x) {
+				float u = static_cast<float>(x) / (GRID_SIZE - 1);
+				float v = static_cast<float>(y) / (GRID_SIZE - 1);
+				skyGrid[y][x] = interpolateGrid(u, v);
+				visibleGrid[y][x] = prj->projectJ2000Check(skyGrid[y][x], screenGrid[y][x])
+					|| nav->getPrecEquVision().dot(skyGrid[y][x]) > 0.9;
+				if (visibleGrid[y][x])
+					onScreen = true;
+			}
+		}
 
-						const float texU0 = patch.u0 + (patch.u1 - patch.u0) * u0;
-						const float texU1 = patch.u0 + (patch.u1 - patch.u0) * u1;
-						const float texV0 = patch.v0 + (patch.v1 - patch.v0) * v0;
-						const float texV1 = patch.v0 + (patch.v1 - patch.v0) * v1;
+		if (!onScreen)
+			return;
 
-						// The geometry shader expects top-right, bottom-right, top-left, bottom-left.
-						vecPos.push_back(static_cast<float>(screenTopRight[0]));
-						vecPos.push_back(static_cast<float>(screenTopRight[1]));
-						vecTex.push_back(texU1);
-						vecTex.push_back(texV0);
-						vecPos.push_back(static_cast<float>(screenBottomRight[0]));
-						vecPos.push_back(static_cast<float>(screenBottomRight[1]));
-						vecTex.push_back(texU1);
-						vecTex.push_back(texV1);
-						vecPos.push_back(static_cast<float>(screenTopLeft[0]));
-						vecPos.push_back(static_cast<float>(screenTopLeft[1]));
-						vecTex.push_back(texU0);
-						vecTex.push_back(texV0);
-						vecPos.push_back(static_cast<float>(screenBottomLeft[0]));
-						vecPos.push_back(static_cast<float>(screenBottomLeft[1]));
-						vecTex.push_back(texU0);
-						vecTex.push_back(texV1);
-					}
-				}
+		for (int y = 0; y < GRID_SIZE - 1; ++y) {
+			for (int x = 0; x < GRID_SIZE - 1; ++x) {
+				bool visibleQuad = visibleGrid[y][x] || visibleGrid[y][x + 1]
+					|| visibleGrid[y + 1][x] || visibleGrid[y + 1][x + 1];
+				bool inFront = screenGrid[y][x][2] < 1.0
+					&& screenGrid[y][x + 1][2] < 1.0
+					&& screenGrid[y + 1][x][2] < 1.0
+					&& screenGrid[y + 1][x + 1][2] < 1.0;
+
+				if (!visibleQuad || !inFront)
+					continue;
+
+				float u0 = static_cast<float>(x) / (GRID_SIZE - 1);
+				float u1 = static_cast<float>(x + 1) / (GRID_SIZE - 1);
+				float v0 = static_cast<float>(y) / (GRID_SIZE - 1);
+				float v1 = static_cast<float>(y + 1) / (GRID_SIZE - 1);
+
+				// Order required by the existing lines_adjacency geometry shader:
+				// top-right, bottom-right, top-left, bottom-left.
+				vecPos.push_back(static_cast<float>(screenGrid[y][x + 1][0]));
+				vecPos.push_back(static_cast<float>(screenGrid[y][x + 1][1]));
+				vecTex.push_back(u1);
+				vecTex.push_back(v0);
+
+				vecPos.push_back(static_cast<float>(screenGrid[y + 1][x + 1][0]));
+				vecPos.push_back(static_cast<float>(screenGrid[y + 1][x + 1][1]));
+				vecTex.push_back(u1);
+				vecTex.push_back(v1);
+
+				vecPos.push_back(static_cast<float>(screenGrid[y][x][0]));
+				vecPos.push_back(static_cast<float>(screenGrid[y][x][1]));
+				vecTex.push_back(u0);
+				vecTex.push_back(v0);
+
+				vecPos.push_back(static_cast<float>(screenGrid[y + 1][x][0]));
+				vecPos.push_back(static_cast<float>(screenGrid[y + 1][x][1]));
+				vecTex.push_back(u0);
+				vecTex.push_back(v1);
 			}
 		}
 	}

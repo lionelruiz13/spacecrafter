@@ -181,6 +181,14 @@ public:
 		sharedBoundarySegments.push_back(points);
 	}
 
+	void setArtSubdivision(int subdivision) {
+	    artSubdivision = std::max(2, subdivision);
+	}
+
+	int getArtSubdivision() const {
+	    return artSubdivision;
+	}
+
 private:
 	//! Translated name in UTF8 format (translated using gettext)
 	std::string nameI18;
@@ -214,6 +222,7 @@ private:
 
 	Vec3f lineColor;
 	Vec3f labelColor;
+	int artSubdivision = 5;
 };
 
 #endif // _CONSTELLATION_H_

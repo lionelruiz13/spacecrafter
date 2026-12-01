@@ -338,7 +338,12 @@ void Core::init(const InitParser& conf)
 	currentIlluminates.applyToAll(&IlluminateMgr::setDefaultSize, conf.getDouble(SCS_STARS, SCK_ILLUMINATE_SIZE));
 
 	dsoZoomScale = conf.getDouble(SCS_NAVIGATION, SCK_DSO_ZOOM, 4.0);
-	bodyZoomScale = conf.getDouble(SCS_NAVIGATION, SCK_BODY_ZOOM, 4.0);
+	bodyZoomScale = conf.getDouble(SCS_NAVIGATION, SCK_BODY_ZOOM, 4.0);    
+	subdivisionConstellations = conf.getInt(SCS_RENDERING, SCK_SUBDIVISION_CONSTELLATIONS, 5);
+
+	currentAsterisms.applyToAll([this](ConstellationMgr& mgr) {
+	    mgr.setArtSubdivision(subdivisionConstellations);
+	});
 
 	// Start splash with no fonts due to font collection delays
 	if (firstTime) {

@@ -202,6 +202,7 @@ public:
 
 	void getHPStarsFromAbbreviation(const std::string& abbreviation, std::vector<unsigned int>& HpStarsFromAsterim) const;
 	void getHPStarsFromAll(std::vector<unsigned int>& HpStarsFromAsterim);
+	void setArtSubdivision(int subdivision);
 
 private:
 	bool loadBoundaries(const std::string& conCatFile);
@@ -244,6 +245,7 @@ private:
 	Vec3f artColor = Vec3f(1.0,1.0,1.0);
 	bool singleSelected = false;
 	bool submitSomething = false;
+	int artSubdivision = 5;
 };
 
 #endif // _CONSTELLATION_MGR_H_
