@@ -197,7 +197,7 @@ void TextMgr::draw(const Projector* prj, double videoRotation)
 	if (!isUsable)
 		return;
 	for (const auto& [key, value] : textUsr) {
-		const float azimuthOffset = key.rfind("video_subtitle", 0) == 0 ? -videoRotation : 0.0f;
+		const float azimuthOffset = key.rfind("video_subtitle", 0) == 0 ? videoRotation : 0.0f;
 		value->draw(prj, azimuthOffset);
 	}
 }
