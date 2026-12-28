@@ -206,6 +206,7 @@ public:
 
 private:
 	bool loadBoundaries(const std::string& conCatFile);
+	void resizeArtBuffer();
 	void drawLines(VkCommandBuffer &cmd, const Projector * prj);
 	void drawArt(VkCommandBuffer &cmd, const Projector * prj,const  Navigator * nav);
 	void drawNames(const Projector * prj);

@@ -29,6 +29,7 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
+#include <algorithm>
 
 #include "coreModule/constellation_mgr.hpp"
 #include "coreModule/constellation.hpp"
@@ -367,6 +368,7 @@ int ConstellationMgr::loadLinesAndArt(const std::string &skyCultureDir)
 	artFile.close();
 
 	loadBoundaries(boundaryfileName);
+	resizeArtBuffer();
 
 	return 0;
 }
@@ -374,6 +376,8 @@ int ConstellationMgr::loadLinesAndArt(const std::string &skyCultureDir)
 void ConstellationMgr::setCurrentStates()
 {
 	setFlagArt(flagArt);
+	for (Constellation *constellation : asterisms)
+		constellation->setArtSubdivision(artSubdivision);
 	setFlagLines(flagLines);
 	setFlagNames(flagNames);
 	setFlagBoundaries(flagBoundaries);
@@ -408,6 +412,8 @@ void ConstellationMgr::drawArt(VkCommandBuffer &cmd, const Projector * prj, cons
 	std::vector<float> vecTex;
 
 	float *data = (float *) context.transfer->beginPlanCopy(vertexArt->get().size);
+	if (!data)
+		return;
 	int offset = 0;
 	struct _push_t {
 		Vec3f color;
@@ -1002,8 +1008,21 @@ void ConstellationMgr::setBoundaryColor(const Vec3f& c)
 }
 
 void ConstellationMgr::setArtSubdivision(int subdivision) {
-    artSubdivision = std::max(2, subdivision);
+	artSubdivision = std::clamp(subdivision, 2, 64);
 
     for (Constellation* constellation : asterisms)
     	constellation->setArtSubdivision(artSubdivision);
+	resizeArtBuffer();
+}
+
+void ConstellationMgr::resizeArtBuffer()
+{
+	const size_t gridCells = static_cast<size_t>(artSubdivision - 1);
+	const size_t requiredVertices = asterisms.size() * gridCells * gridCells * 4;
+	const int vertexCapacity = static_cast<int>(std::max<size_t>(16384, requiredVertices));
+
+	if (vertexArt && vertexArt->getVertexCount() >= vertexCapacity)
+		return;
+
+	vertexArt = m_vertexArt->createBuffer(0, vertexCapacity, Context::instance->globalBuffer.get());
 }

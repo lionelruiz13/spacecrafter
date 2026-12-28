@@ -27,6 +27,7 @@
 #ifndef _CONSTELLATION_H_
 #define _CONSTELLATION_H_
 
+#include <algorithm>
 #include "tools/object_base.hpp"
 #include "tools/object_type.hpp"
 #include "tools/object.hpp"
@@ -182,7 +183,7 @@ public:
 	}
 
 	void setArtSubdivision(int subdivision) {
-	    artSubdivision = std::max(2, subdivision);
+	    artSubdivision = std::clamp(subdivision, 2, 64);
 	}
 
 	int getArtSubdivision() const {
