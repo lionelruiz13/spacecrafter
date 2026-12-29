@@ -1291,6 +1291,8 @@ void Core::autoZoomIn(float move_duration, bool allow_manual_zoom, double scale,
 	float manual_move_duration;
 	
 	if (!selected_object) return;
+	if (autoZoomBodyFovValid && (!defaultScale || !(selected_object == autoZoomBodyObject)))
+		autoZoomBodyFovValid = false;
 
 	if (!navigation->getFlagTraking()) {
 		navigation->setFlagTraking(true);
@@ -1329,8 +1331,14 @@ void Core::autoZoomIn(float move_duration, bool allow_manual_zoom, double scale,
 					closefov = selected_object.getCloseFov(navigation, scale);
 				}
 			}
-			if (projection->getFov() > closefov)
+			if (projection->getFov() > closefov) {
 				projection->zoomTo(closefov, move_duration);
+				if (defaultScale && selected_object.getType() == OBJECT_BODY) {
+					autoZoomBodyObject = selected_object;
+					autoZoomBodyFov = closefov;
+					autoZoomBodyFovValid = true;
+				}
+			}
 		}
 	}
 }
@@ -1339,6 +1347,9 @@ void Core::autoZoomIn(float move_duration, bool allow_manual_zoom, double scale,
 //! Unzoom and go to the init position
 void Core::autoZoomOut(float move_duration, bool full, bool allow_manual_zoom, double scale, bool defaultScale)
 {
+	if (autoZoomBodyFovValid && (full || !defaultScale || !(selected_object == autoZoomBodyObject)))
+		autoZoomBodyFovValid = false;
+
 	if (selected_object && !full) {
 		// Handle manual unzoom
 		if ( allow_manual_zoom && FlagManualZoom ) {
@@ -1367,7 +1378,13 @@ void Core::autoZoomOut(float move_duration, bool full, bool allow_manual_zoom, d
 					default: scale = 45.0; break;
 				}
 			}
-			float closefov = selected_object.getCloseFov(navigation, scale);
+			float closefov;
+			if (defaultScale && selected_object.getType() == OBJECT_BODY && autoZoomBodyFovValid) {
+				closefov = autoZoomBodyFov;
+				autoZoomBodyFovValid = false;
+			} else {
+				closefov = selected_object.getCloseFov(navigation, scale);
+			}
 			if (projection->getFov()<closefov) {
 				projection->zoomTo(closefov, move_duration);
 				return;

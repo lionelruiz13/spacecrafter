@@ -1010,8 +1010,9 @@ void ConstellationMgr::setBoundaryColor(const Vec3f& c)
 void ConstellationMgr::setArtSubdivision(int subdivision) {
 	artSubdivision = std::clamp(subdivision, 2, 64);
 
-    for (Constellation* constellation : asterisms)
-    	constellation->setArtSubdivision(artSubdivision);
+	for (Constellation* constellation : asterisms) {
+		constellation->setArtSubdivision(artSubdivision);
+	}
 	resizeArtBuffer();
 }
 

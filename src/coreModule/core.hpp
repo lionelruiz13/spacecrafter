@@ -670,6 +670,9 @@ private:
 	int language = 0;
 	double dsoZoomScale = 4.0;
 	double bodyZoomScale = 4.0;
+	Object autoZoomBodyObject;
+	double autoZoomBodyFov = -1.0;
+	bool autoZoomBodyFovValid = false;
 	int subdivisionConstellations;
 
 	InitialValue initialvalue;			// variable used to remember various string indicators in use
